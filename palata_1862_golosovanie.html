@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Заседание Палаты депутатов, 1862</title>
+<style>
+:root{--bg:#14110f;--pn:#1f1a15;--ink:#f1e8d8;--mut:#9b8f7c;--ln:#3a322a;--c0:#e0b04a;--c1:#5b93cf;--c2:#d0694c;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));max-width:1180px;margin:0 auto}
+h1,h2,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:1.35rem;margin:6px 0 2px}h2{font-size:1.05rem;margin:0 0 8px}
+.mut{color:var(--mut);font-size:.9rem}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--ln);border-radius:99px;padding:3px 12px;font-size:.85rem;color:var(--mut)}
+.chip.on{color:#14110f;background:var(--c0);border-color:var(--c0)}
+.grid{display:grid;gap:14px;margin-top:10px}
+@media(min-width:900px){.host .grid{grid-template-columns:1.7fr 1fr}}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.screen{height:34px;margin:4px 8% 14px;border-radius:50% 50% 0 0/100% 100% 0 0;border-top:3px solid var(--ink);background:linear-gradient(#f1e8d826,transparent);text-align:center;font:.7rem Georgia,serif;letter-spacing:.3em;color:var(--mut);padding-top:8px}
+.sec{margin:6px 0 14px}
+.lab{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:2px;color:var(--cc)}
+.row{display:flex;gap:5px;justify-content:center;margin:6px 0}
+.seat{--s:22px;width:var(--s);height:calc(var(--s)*.9);border-radius:8px 8px 3px 3px;border:1.5px solid var(--cc);background:transparent;opacity:.6;position:relative;padding:0;cursor:default;transition:.25s}
+.seat::after{content:"";position:absolute;left:14%;right:14%;bottom:-4px;height:3px;border-radius:2px;background:var(--cc);opacity:.7}
+.seat.free.can{cursor:pointer}.seat.free.can:hover{opacity:1;transform:translateY(-2px)}
+.seat.t{background:var(--cc);opacity:.3}
+.seat.v{background:var(--cc);opacity:1;box-shadow:0 0 8px var(--cc),0 0 20px var(--cc);animation:pop .5s}
+.seat.me{outline:2px solid #fff;outline-offset:2px;opacity:1}
+.host .seat{--s:26px}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+button.b{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 14px;background:var(--c0);color:#14110f;cursor:pointer;width:100%}
+button.b.alt{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+button.b:disabled{opacity:.35;cursor:not-allowed}
+.opt{display:block;text-align:left;margin:8px 0;background:#0000;color:var(--ink);border:1.5px solid var(--ln);font-weight:500}
+.opt.sel{border-color:var(--c0);background:#e0b04a22}
+.opt b{font-family:Georgia,serif;font-size:1.2rem;margin-right:8px;color:var(--c0)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bar{height:10px;border-radius:5px;background:var(--ln);overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--c0)}
+.king{border:2px solid var(--c0);background:#e0b04a14;font-family:Georgia,serif}
+.win{color:var(--c0)}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--ln)}th:first-child,td:first-child{text-align:left}
+#qr{background:#fff;padding:8px;border-radius:10px;width:fit-content;margin:8px auto}
+.hide{display:none!important}input,select{font:inherit;background:#0003;color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:7px;width:100%}
+</style></head><body>
+<div id="app"></div>
+<script>
+const CL=[{n:'I разряд',d:'самые богатые'},{n:'II разряд',d:'средние'},{n:'III разряд',d:'все остальные'}];
+const OPT={A:'Утвердить бюджет вместе с реформой',B:'Утвердить бюджет, но вычеркнуть расходы на реформу',V:'Не утверждать бюджет вообще'};
+const LET={A:'А',B:'Б',V:'В'};
+const PRE={15:[1,2,12],30:[2,4,24],45:[2,6,37],60:[3,8,49],80:[4,10,66],100:[5,13,82]};
+const KING='«Королевское решение. Мы выслушали постановление Палаты. Военная реформа проводится в полном объёме: король является главнокомандующим армией, статья 46. Закон о бюджете без согласия короля силы не имеет, статья 62, поэтому постановление Палаты хода не получает. Палата может быть распущена, статья 51. Ранее установленные налоги продолжают собираться, статья 109. Постановление Палаты принято к сведению». Заседание закрыто.';
+const $=s=>document.querySelector(s),app=$('#app');
+const q=new URLSearchParams(location.search),hostId=q.get('j');
+const isHost=!hostId;
+let store;try{store=localStorage}catch(e){store={}}
+const cid=(()=>{let c=store.cid;if(!c){c=Math.random().toString(36).slice(2,12);try{store.cid=c}catch(e){}}return c})();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- общая отрисовка зала ---------- */
+function seatMap(st,you,pick){
+  const cap=PRE[st.N];let h='<div class="screen">ТРИБУНА</div>';
+  for(let c=0;c<3;c++){
+    const n=cap[c],rows=Math.ceil(n/14),per=Math.ceil(n/rows);let taken=0,voted=0,i=0,body='';
+    for(let r=0;r<rows;r++){body+='<div class="row">';
+      for(let j=0;j<per&&i<n;j++,i++){const k=c+'-'+i,s=st.seats[k];
+        let cls='seat free';if(s){cls='seat t';taken++;if(s.v){cls='seat v';voted++}}
+        if(k===you)cls+=' me';
+        if(!s&&pick)cls+=' can';
+        body+=`<button class="${cls}" style="--cc:var(--c${c})" data-k="${k}" ${(!s&&pick)?'':'tabindex="-1"'} aria-label="${CL[c].n}, место ${i+1}"></button>`}
+      body+='</div>'}
+    h+=`<div class="sec" style="--cc:var(--c${c})"><div class="lab"><span><b>${CL[c].n}</b> · ${CL[c].d}</span><span>занято ${taken}/${n} · проголосовало ${voted}</span></div>${body}</div>`}
+  return h}
+function tally(seats,N){
+  const cap=PRE[N],k=cap[0],el={A:0,B:0,V:0},pp={A:0,B:0,V:0},cls=[];
+  for(let c=0;c<3;c++){const cn={A:0,B:0,V:0};
+    for(const key in seats){const s=seats[key];if(s.v&&key.split('-')[0]==c){cn[s.v]++;pp[s.v]++}}
+    const m=Math.max(cn.A,cn.B,cn.V),w=Object.keys(cn).filter(o=>cn[o]===m&&m>0);
+    const win=w.length===1?w[0]:null;if(win)el[win]+=k;cls.push({cn,win})}
+  const m=Math.max(el.A,el.B,el.V),tops=Object.keys(el).filter(o=>el[o]===m&&m>0);
+  let win=tops.length===1?tops[0]:(tops.includes(cls[2].win)?cls[2].win:tops[0]||null);
+  return{el,pp,cls,win,k,tie:tops.length>1}}
+function results(r,N){
+  const cap=PRE[N],tot=3*r.k,pt=r.pp.A+r.pp.B+r.pp.V||1;
+  let h=`<h2>Итог заседания</h2><p class="serif win" style="font-size:1.2rem;margin:0 0 8px">${r.win?'Палата постановила: '+LET[r.win]+' — '+esc(OPT[r.win]):'Голосов не подано'}</p>`;
+  if(r.tie)h+='<p class="mut">Голоса разрядов разделились поровну: по правилу решает вариант III разряда.</p>';
+  h+='<table><tr><th>Вариант</th><th>Люди</th><th>%</th><th>Выборщики</th><th>%</th></tr>';
+  for(const o of['A','B','V'])h+=`<tr><td>${LET[o]}</td><td>${r.pp[o]}</td><td>${Math.round(100*r.pp[o]/pt)}%</td><td>${r.el[o]} из ${tot}</td><td><b>${Math.round(100*r.el[o]/tot)}%</b></td></tr>`;
+  h+='</table>';
+  h+='<p class="mut" style="margin:10px 0 4px">Как проголосовал каждый разряд (выборщиков у разряда — '+r.k+'):</p>';
+  r.cls.forEach((c,i)=>h+=`<div style="color:var(--c${i})">${CL[i].n}: ${c.win?LET[c.win]:'ничья'} — А ${c.cn.A} · Б ${c.cn.B} · В ${c.cn.V} <span class="mut">(1 выборщик на ${(cap[i]/r.k).toFixed(1).replace('.0','').replace('.',',')} чел.)</span></div>`);
+  return h}
+function loadLib(urls,test,cb){const u=urls.shift();if(test()||!u)return cb();const s=document.createElement('script');s.src=u;s.onload=()=>cb();s.onerror=()=>loadLib(urls,test,cb);document.head.appendChild(s)}
+const PEER=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+
+/* ---------- ВЕДУЩИЙ ---------- */
+function runHost(){
+  document.body.classList.add('host');
+  const S={N:60,phase:'seat',seats:{},king:false},conns=new Map();let link='',csvOK=true;
+  const mine=id=>Object.keys(S.seats).find(k=>S.seats[k].cid===id)||null;
+  const pub=()=>{const seats={};for(const k in S.seats)seats[k]={v:!!S.seats[k].v};
+    const p={N:S.N,phase:S.phase,seats};if(S.phase==='done')p.res=tally(S.seats,S.N);return p};
+  function onMsg(conn,m){if(!m||!m.cid)return;conns.set(m.cid,conn);
+    if(m.t==='claim'&&S.phase==='seat'){const[c,i]=String(m.key).split('-').map(Number);
+      if(c>=0&&c<3&&i>=0&&i<PRE[S.N][c]&&!S.seats[m.key]){const old=mine(m.cid);if(old&&S.seats[old].v)return;if(old)delete S.seats[old];S.seats[m.key]={cid:m.cid,v:null}}}
+    if(m.t==='vote'&&S.phase==='vote'&&OPT[m.v]){const k=mine(m.cid);if(k&&!S.seats[k].v)S.seats[k].v=m.v}
+    push()}
+  function push(){draw();const p=pub();conns.forEach((c,id)=>{if(c.open)c.send({t:'state',s:p,you:mine(id)})})}
+  function draw(){
+    const keys=Object.keys(S.seats),tot=PRE[S.N].reduce((a,b)=>a+b),vt=keys.filter(k=>S.seats[k].v).length;
+    const ph={seat:'Запись на места',vote:'Идёт голосование',done:'Заседание закрыто'}[S.phase];
+    app.innerHTML=`<div class="top"><div><h1>Заседание Палаты депутатов, 1862</h1><div class="mut">Прусская Хартия 1850 г.: трёхклассные выборы. Бюджет и военная реформа.</div></div><span class="chip on">${ph}</span></div>
+    <div class="grid"><div class="card" id="map">${seatMap(pub(),null,false)}</div>
+    <div><div class="card"><h2>Подключение</h2><div id="qr"></div><div class="mut" style="word-break:break-all;text-align:center" id="lk">${link?esc(link):'Подключаемся к сети…'}</div></div>
+    <div class="card" style="margin-top:14px"><h2>Управление</h2>
+      <label class="mut">Человек в зале</label><select id="n" ${S.phase!=='seat'||keys.length?'disabled':''}>${Object.keys(PRE).map(n=>`<option ${n==S.N?'selected':''}>${n}</option>`).join('')}</select>
+      <p class="mut">Разряды: ${PRE[S.N].join(' / ')} человек. Выборщиков у каждого разряда: ${PRE[S.N][0]}. Места занято ${keys.length} из ${tot}; проголосовало ${vt}.</p>
+      <div class="btns"><button class="b" id="go" ${S.phase==='done'?'disabled':''}>${S.phase==='seat'?'Открыть голосование':'Закрыть и подсчитать'}</button>
+      <button class="b alt" id="rs">Сбросить</button></div>
+      <div class="btns"><button class="b alt ${S.phase==='done'?'':'hide'}" id="kg">Королевское решение</button><button class="b alt ${S.phase==='done'?'':'hide'}" id="cs">Скачать CSV</button></div></div></div></div>
+    <div class="grid" style="grid-template-columns:1fr">${S.phase==='done'?`<div class="card">${results(tally(S.seats,S.N),S.N)}</div>`:''}${S.king?`<div class="card king">${KING}</div>`:''}</div>`;
+    $('#n').onchange=e=>{S.N=+e.target.value;push()};
+    $('#go').onclick=()=>{S.phase=S.phase==='seat'?'vote':'done';push()};
+    $('#rs').onclick=()=>{if(confirm('Сбросить всё заседание?')){S.seats={};S.phase='seat';S.king=false;push()}};
+    $('#kg').onclick=()=>{S.king=!S.king;push()};
+    $('#cs').onclick=()=>{let t='\ufeffместо,разряд,вариант\n';keys.sort().forEach(k=>{const[c,i]=k.split('-');t+=`${+i+1},${CL[c].n},${S.seats[k].v?LET[S.seats[k].v]:'не голосовал'}\n`});
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='palata1862.csv';a.click()};
+    if(link&&window.QRCode){new QRCode($('#qr'),{text:link,width:190,height:190})}}
+  draw();
+  loadLib(PEER.slice(),()=>window.Peer,()=>{
+    if(!window.Peer){$('#lk').textContent='Не загрузилась библиотека связи (нужен интернет).';return}
+    const id='palata-'+Math.random().toString(36).slice(2,8),p=new Peer(id);
+    p.on('open',()=>{link=location.origin==='null'||location.protocol==='file:'?location.href.split('?')[0]+'?j='+id:location.origin+location.pathname+'?j='+id;
+      loadLib(['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'],()=>window.QRCode,draw)});
+    p.on('connection',c=>{c.on('data',m=>onMsg(c,m))});
+    p.on('error',e=>{$('#lk').textContent='Ошибка связи: '+e.type+'. Обновите страницу.'});
+    p.on('disconnected',()=>p.reconnect())})}
+
+/* ---------- УЧАСТНИК ---------- */
+function runGuest(){
+  let st=null,you=null,conn=null,sel=null,msg='Подключаемся к заседанию…',sent=false;
+  const send=m=>{if(conn&&conn.open)conn.send(Object.assign({cid},m))};
+  function draw(){
+    if(!st){app.innerHTML=`<h1>Палата депутатов, 1862</h1><p class="mut">${msg}</p>`;return}
+    const voted=you&&st.seats[you]&&st.seats[you].v,c=you?+you.split('-')[0]:null,cap=PRE[st.N],can=st.phase==='seat'&&!voted;
+    let h=`<div class="top"><div><h1>Палата депутатов, 1862</h1><div class="mut">Бюджет и военная реформа</div></div><span class="chip on">${{seat:'Запись на места',vote:'Голосование',done:'Закрыто'}[st.phase]}</span></div>`;
+    h+=`<div class="card" style="margin-top:10px">${seatMap(st,you,can)}</div>`;
+    if(st.phase==='seat'&&!you)h+=`<div class="card" style="margin-top:12px"><p style="margin:0 0 10px">Выберите свободное место. У каждого разряда мест ограниченное число: первый разряд самый малочисленный.</p><button class="b" id="rnd">Выбрать по жребию</button></div>`;
+    if(you){const per=(cap[c]/cap[0]).toFixed(1).replace('.0','').replace('.',',');
+      h+=`<div class="card" style="margin-top:12px;border-color:var(--c${c})"><h2 style="color:var(--c${c})">Вы в ${CL[c].n.replace('I','I')} · место ${+you.split('-')[1]+1}</h2><div class="mut">Ваш разряд выбирает ${cap[0]} из ${3*cap[0]} выборщиков: один выборщик на ${per} чел.</div>`;
+      if(st.phase==='seat')h+='<p>Ждите, пока ведущий откроет голосование. Место можно сменить, нажав на другое свободное.</p>';
+      if(st.phase==='vote'&&!voted){h+='<p style="margin:12px 0 0">Вариант решения:</p>'+['A','B','V'].map(o=>`<button class="b opt ${sel===o?'sel':''}" data-o="${o}"><b>${LET[o]}</b>${OPT[o]}</button>`).join('')+`<button class="b" id="ok" ${sel?'':'disabled'}>Проголосовать</button>`}
+      if(voted&&st.phase!=='done')h+=`<p class="win" style="font-size:1.1rem">Ваш голос принят: ${LET[voted]}. Изменить его нельзя.</p>`;
+      if(st.phase==='done')h+=`<p>Заседание закрыто.</p>`;
+      h+='</div>'}
+    if(st.phase==='done'&&st.res)h+=`<div class="card" style="margin-top:12px">${results(st.res,st.N)}</div>`;
+    app.innerHTML=h;
+    document.querySelectorAll('.seat.can').forEach(b=>b.onclick=()=>send({t:'claim',key:b.dataset.k}));
+    const r=$('#rnd');if(r)r.onclick=()=>{const fr=[];for(let c=0;c<3;c++)for(let i=0;i<cap[c];i++)if(!st.seats[c+'-'+i])fr.push(c+'-'+i);if(fr.length)send({t:'claim',key:fr[Math.floor(Math.random()*fr.length)]})};
+    document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{sel=b.dataset.o;draw()});
+    const ok=$('#ok');if(ok)ok.onclick=()=>{ok.disabled=true;send({t:'vote',v:sel})}}
+  draw();
+  loadLib(PEER.slice(),()=>window.Peer,()=>{
+    if(!window.Peer){msg='Не загрузилась библиотека связи. Проверьте интернет.';draw();return}
+    const p=new Peer();
+    p.on('open',()=>{conn=p.connect(hostId,{reliable:true});
+      conn.on('open',()=>send({t:'hello'}));
+      conn.on('data',m=>{if(m&&m.t==='state'){st=m.s;you=m.you;if(voted())sel=null;draw()}});
+      conn.on('close',()=>{st=null;msg='Связь потеряна, переподключаемся…';draw();setTimeout(()=>location.reload(),2500)})});
+    p.on('error',e=>{msg=e.type==='peer-unavailable'?'Заседание не найдено. Откройте ссылку с экрана ведущего.':'Ошибка связи: '+e.type;draw()})});
+  const voted=()=>you&&st&&st.seats[you]&&st.seats[you].v}
+isHost?runHost():runGuest();
+</script></body></html>

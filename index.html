@@ -51,8 +51,8 @@ const $=s=>document.querySelector(s),app=$('#app'),R=p=>p?ref(db,p):ref(db);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fa=initializeApp(CFG),auth=getAuth(fa),db=getDatabase(fa);
 const wantHost=new URLSearchParams(location.search).has('host');
-let me=null,admin=null,G=null,seats={},voted={},seatOf={},votes={},players={},mine=null,sel=null,err='',started=false,link='';
-const isHost=()=>wantHost&&me&&me.email&&me.email===admin;
+let me=null,hostLis=false,hostOK=false,gameLoaded=false,initing=false,G=null,seats={},voted={},seatOf={},votes={},players={},mine=null,sel=null,err='',started=false,link='';
+const isHost=()=>wantHost&&hostOK;
 const er=e=>{err='Нет доступа к базе: '+(e.code||e.message);draw()};
 
 /* ---------- зал ---------- */
@@ -98,16 +98,19 @@ function drawVerify(sent){
   $('#ok').onclick=async()=>{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);if(auth.currentUser.emailVerified){me=auth.currentUser;start()}else $('#e').textContent='Почта пока не подтверждена.'};
   $('#rs').onclick=async()=>{try{await sendEmailVerification(auth.currentUser);$('#e').textContent='Письмо отправлено.'}catch(e){$('#e').textContent='Слишком часто, подождите минуту.'}};
   $('#lo').onclick=()=>signOut(auth)}
-onAuthStateChanged(auth,u=>{me=u;if(!u||(u.isAnonymous&&wantHost)){started=false;if(wantHost)drawLogin();else signInAnonymously(auth).catch(e=>{app.innerHTML='<h1>Палата депутатов, 1862</h1><div class="err">Не удалось подключиться: '+esc(e.code)+'</div>'});return}if(!u.isAnonymous&&!u.emailVerified){drawVerify();return}start()});
+onAuthStateChanged(auth,u=>{me=u;if(!u){started=false;signInAnonymously(auth).catch(e=>{app.innerHTML='<h1>Палата депутатов, 1862</h1><div class="err">Не удалось подключиться: '+esc(e.code)+'</div>'});return}if(!u.isAnonymous){signOut(auth);return}start()});
+function drawPass(m){
+  app.innerHTML=`<h1>Палата депутатов, 1862</h1><p class="mut">Вход для ведущего.</p><div class="card"><input id="pw" type="password" placeholder="Пароль ведущего" autocomplete="current-password"><button class="b" id="ok" style="margin-top:8px">Войти</button><div class="err" id="e">${esc(m||'')}</div></div>`;
+  const go=async()=>{try{await update(R(),{['adminLogin/'+me.uid]:$('#pw').value})}catch(e){$('#e').textContent='Неверный пароль'}};
+  $('#ok').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()}}
 
 /* ---------- данные ---------- */
 function start(){
   if(started){draw();return}started=true;
-  get(R('admin/email')).then(s=>{admin=s.val();draw()}).catch(()=>{});
-  onValue(R('game'),s=>{G=s.val();draw();if(isHost()&&!G)setN(60)},er);
+  onValue(R('adminLogin/'+me.uid),s=>{hostOK=!!s.val();if(hostOK&&!hostLis){hostLis=true;onValue(R('seatOf'),s=>{seatOf=s.val()||{};draw()},()=>{});onValue(R('votes'),s=>{votes=s.val()||{};draw()},()=>{});onValue(R('players'),s=>{players=s.val()||{};draw()},()=>{})}draw()},()=>{hostOK=false;draw()});
+  onValue(R('game'),s=>{G=s.val();gameLoaded=true;draw()},er);
   onValue(R('seats'),s=>{seats=s.val()||{};draw()},er);
   onValue(R('voted'),s=>{voted=s.val()||{};draw()},er);
-  if(wantHost){onValue(R('seatOf'),s=>{seatOf=s.val()||{};draw()},()=>{});onValue(R('votes'),s=>{votes=s.val()||{};draw()},()=>{});onValue(R('players'),s=>{players=s.val()||{};draw()},()=>{})}
   onValue(R('seatOf/'+me.uid),s=>{mine=s.val();draw()},er)}
 async function setN(N){const sl={};PRE[N].forEach((n,c)=>{for(let i=0;i<n;i++)sl[c+'-'+i]=true});
   await update(R(),{'game/N':N,'game/phase':'seat','game/king':false,'game/res':null,slots:sl})}
@@ -120,7 +123,7 @@ async function claim(k){err='';try{
 function draw(){
   if(!me||!started)return;
   if(isHost())return drawHost();
-  if(wantHost&&admin===null&&!G){app.innerHTML='<p class="mut">Проверяем права…</p>';return}
+  if(wantHost)return drawPass();
   drawGuest()}
 function drawGuest(){
   const out=me.isAnonymous?'':`<p class="mut" style="margin-top:16px">Вы вошли как ${esc(me.email)} · <a href="#" id="lo">выйти</a></p>`;
@@ -144,7 +147,7 @@ function drawGuest(){
   const ok=$('#ok');if(ok)ok.onclick=async()=>{ok.disabled=true;try{await update(R(),{['votes/'+me.uid]:sel,['voted/'+mine]:true})}catch(e){err='Голос не принят: '+e.code;draw()}}}
 function drawHost(){
   document.body.classList.add('host');
-  if(!G){app.innerHTML='<p class="mut">Создаём заседание…'+(err?' '+esc(err):'')+'</p>';return}
+  if(!G){if(gameLoaded&&!initing){initing=true;setN(60).catch(e=>{err=e.code;draw()})}app.innerHTML='<p class="mut">Создаём заседание…'+(err?' '+esc(err):'')+'</p>';return}
   const ks=Object.keys(seats),tot=PRE[G.N].reduce((a,b)=>a+b),vt=Object.keys(voted).length;
   link=location.origin+location.pathname;
   app.innerHTML=head(PH[G.phase])+`<div class="grid two"><div class="card">${seatMap(G.N,false)}</div>

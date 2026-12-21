@@ -42,17 +42,17 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-ap
 import{getAuth,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,signInAnonymously,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getDatabase,ref,onValue,update,get}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 const CFG={apiKey:"AIzaSyCC2pgtOmskTUou4DnzROIZEaxplRAd8uk",authDomain:"project-e6c7a.firebaseapp.com",projectId:"project-e6c7a",appId:"1:544205857658:web:5efe7e762a28e692b06cc3",databaseURL:"https://project-e6c7a-default-rtdb.europe-west1.firebasedatabase.app"};
-const CL=[{n:'I разряд',d:'самые богатые'},{n:'II разряд',d:'средние'},{n:'III разряд',d:'все остальные'}];
-const OPT={A:'Утвердить бюджет вместе с реформой',B:'Утвердить бюджет, но вычеркнуть расходы на реформу',V:'Не утверждать бюджет вообще'};
+const CL=[{n:'I курия',p:'I курии',d:'самые богатые'},{n:'II курия',p:'II курии',d:'средние'},{n:'III курия',p:'III курии',d:'все остальные'}];
+const OPT={A:'Утвердить ассигнования на реформу полностью (срок службы три года)',B:'Утвердить с поправкой: срок службы остаётся двухлетним',V:'Отказать в ассигнованиях на реформу'};
 const LET={A:'А',B:'Б',V:'В'};
 const PRE={15:[1,2,12],30:[2,4,24],45:[2,6,37],60:[3,8,49],80:[4,10,66],100:[5,13,82]};
 const capOf=g=>g.cap||PRE[g.N];
 const split=N=>{const a=Math.max(1,Math.round(.05*N)),b=Math.max(1,Math.round(.13*N));return[a,b,N-a-b]};
 const VC={A:'#7bd88f',B:'#c792ea',V:'#f0f0f0'};
 const f1=x=>x.toFixed(1).replace('.0','').replace('.',',');
-const wtext=(c,cap)=>c===2?`Ваш голос — «единица»: голос человека из I разряда весил как ${f1(cap[2]/cap[0])} ваших, из II разряда — как ${f1(cap[2]/cap[1])}.`:`Ваш голос весил как ${f1(cap[2]/cap[c])} голосов человека из III разряда.`;
+const wtext=(c,cap)=>c===2?`Ваш голос — «единица»: голос человека из I курии весил как ${f1(cap[2]/cap[0])} ваших, из II курии — как ${f1(cap[2]/cap[1])}.`:`Ваш голос весил как ${f1(cap[2]/cap[c])} голосов человека из III курии.`;
 let anim=null;
-const KING='«Королевское решение. Мы выслушали постановление Палаты. Военная реформа проводится в полном объёме: король является главнокомандующим армией, статья 46. Закон о бюджете без согласия короля силы не имеет, статья 62, поэтому постановление Палаты хода не получает. Палата может быть распущена, статья 51. Ранее установленные налоги продолжают собираться, статья 109. Постановление Палаты принято к сведению». Заседание закрыто.';
+const KING='«Как было на самом деле. Палата депутатов не утвердила ассигнования на военную реформу и предложила изменить её условия, но король отверг поправки: закон о бюджете требует согласия короля и обеих палат (ст. 62, 99 Хартии). Палата была распущена, однако выборы 1862 года вновь выиграли либералы. С сентября 1862 года министр-президент Бисмарк управлял без утверждённого бюджета, продолжая взимать налоги, а реформу провёл. Спор завершил закон об индемнитете 1866 года, который задним числом одобрил действия правительства. Судебной защиты у Палаты не было, армия подчинялась королю».';
 const $=s=>document.querySelector(s),app=$('#app'),R=p=>p?ref(db,p):ref(db);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fa=initializeApp(CFG),auth=getAuth(fa),db=getDatabase(fa);
@@ -89,13 +89,13 @@ function noCensus(r){const t=r.pp.A+r.pp.B+r.pp.V;if(!t)return'';const m=Math.ma
 function results(r,N){
   const cap=capOf(G),tot=3*r.k,pt=r.pp.A+r.pp.B+r.pp.V||1,ok=r.win&&r.win!=='-';
   let h=`<h2>Итог заседания</h2><p class="serif win" style="font-size:1.2rem;margin:0 0 8px">${ok?'Палата постановила: '+LET[r.win]+' — '+esc(OPT[r.win]):'Голосов не подано'}</p>`;
-  if(r.tie)h+='<p class="mut">Голоса разрядов разделились поровну: по правилу решает вариант III разряда.</p>';
+  if(r.tie)h+='<p class="mut">Голоса курий разделились поровну: по правилу решает вариант III курии.</p>';
   h+='<table><tr><th>Вариант</th><th>Люди</th><th>%</th><th>Выборщики</th><th>%</th></tr>';
   for(const o of['A','B','V'])h+=`<tr><td>${LET[o]}</td><td>${r.pp[o]}</td><td>${Math.round(100*r.pp[o]/pt)}%</td><td>${r.el[o]} из ${tot}</td><td><b>${Math.round(100*r.el[o]/tot)}%</b></td></tr>`;
-  h+=`</table>${noCensus(r)}<p class="mut" style="margin:10px 0 4px">Как проголосовал каждый разряд (выборщиков у разряда — ${r.k}):</p>`;
+  h+=`</table>${noCensus(r)}<p class="mut" style="margin:10px 0 4px">Как проголосовала каждая курия (выборщиков у курии — ${r.k}):</p>`;
   r.cls.forEach((c,i)=>h+=`<div style="color:var(--c${i})">${CL[i].n}: ${c.win!=='-'?LET[c.win]:'ничья'} — А ${c.cn.A} · Б ${c.cn.B} · В ${c.cn.V} <span class="mut">(1 выборщик на ${(cap[i]/r.k).toFixed(1).replace('.0','').replace('.',',')} чел.)</span></div>`);
   return h}
-const head=(ph)=>`<div class="top"><div><h1>Заседание Палаты депутатов, 1862</h1><div class="mut">Бюджет и военная реформа</div></div><span class="chip">${ph}</span></div>`;
+const head=(ph)=>`<div class="top"><div><h1>Заседание Палаты депутатов, 1862</h1><div class="mut">Ассигнования на военную реформу</div></div><span class="chip">${ph}</span></div>`;
 const PH={seat:'Запись на места',vote:'Голосование',done:'Заседание закрыто'};
 
 /* ---------- вход ---------- */
@@ -140,11 +140,11 @@ function drawGuest(){
   if(!G){app.innerHTML=head('Ожидание')+`<div class="card" style="margin-top:12px">Заседание ещё не открыто. Эта страница обновится сама.</div>`+(err?`<div class="err">${esc(err)}</div>`:'')+out;{const lo=$('#lo');if(lo)lo.onclick=e=>{e.preventDefault();signOut(auth)}}return}
   const cap=capOf(G),v=mine&&voted[mine],c=mine?+mine[0]:0,can=G.phase==='seat'&&!v;
   let h=head(PH[G.phase])+`<div class="card" style="margin-top:10px">${seatMap(G.N,can)}</div>`;
-  if(G.phase==='seat'&&!mine)h+=`<div class="card" style="margin-top:12px"><p style="margin:0 0 10px">Выберите свободное место. Мест в каждом разряде ограниченное число: первый разряд самый малочисленный.</p><button class="b" id="rnd">Выбрать по жребию</button></div>`;
+  if(G.phase==='seat'&&!mine)h+=`<div class="card" style="margin-top:12px"><p style="margin:0 0 10px">Выберите свободное место. Мест в каждой курии ограниченное число: первая курия самая малочисленная.</p><button class="b" id="rnd">Выбрать по жребию</button></div>`;
   if(mine){const per=(cap[c]/cap[0]).toFixed(1).replace('.0','').replace('.',',');
-    h+=`<div class="card" style="margin-top:12px;border-color:var(--c${c})"><h2 style="color:var(--c${c})">Вы в ${CL[c].n} · место ${+mine.split('-')[1]+1}</h2><div class="mut">Ваш разряд выбирает ${cap[0]} из ${3*cap[0]} выборщиков: один выборщик на ${per} чел.</div>${(v||G.phase==='done')?'<div class="serif win" style="margin-top:8px">'+wtext(c,cap)+'</div>':''}`;
+    h+=`<div class="card" style="margin-top:12px;border-color:var(--c${c})"><h2 style="color:var(--c${c})">Вы в ${CL[c].p} · место ${+mine.split('-')[1]+1}</h2><div class="mut">Ваша курия выбирает ${cap[0]} из ${3*cap[0]} выборщиков: один выборщик на ${per} чел.</div>${(v||G.phase==='done')?'<div class="serif win" style="margin-top:8px">'+wtext(c,cap)+'</div>':''}`;
     if(G.phase==='seat')h+='<p>Ждите, пока ведущий откроет голосование. Место можно сменить, нажав на другое свободное.</p><button class="b alt" id="rel">Освободить место</button>';
-    if(G.phase==='vote'&&!v)h+='<p style="margin:12px 0 0">Вариант решения:</p>'+['A','B','V'].map(o=>`<button class="b opt ${sel===o?'sel':''}" data-o="${o}"><b>${LET[o]}</b>${OPT[o]}</button>`).join('')+`<button class="b" id="ok" ${sel?'':'disabled'}>Проголосовать</button>`;
+    if(G.phase==='vote'&&!v)h+='<p style="margin:12px 0 0">Ассигнования на военную реформу — ваше решение:</p>'+['A','B','V'].map(o=>`<button class="b opt ${sel===o?'sel':''}" data-o="${o}"><b>${LET[o]}</b>${OPT[o]}</button>`).join('')+`<button class="b" id="ok" ${sel?'':'disabled'}>Проголосовать</button>`;
     if(v&&G.phase!=='done')h+='<p class="win" style="font-size:1.1rem">Ваш голос принят. Изменить его нельзя.</p>';
     if(G.phase==='done')h+='<p>Заседание закрыто.</p>';h+='</div>'}
   if(G.phase==='done'&&G.res)h+=`<div class="card" style="margin-top:12px">${results(G.res,G.N)}</div>`;
@@ -165,9 +165,9 @@ function drawHost(){
   <div><div class="card"><h2>Подключение</h2><div id="qr"></div><div class="mut" style="word-break:break-all;text-align:center">${esc(link)}</div></div>
   <div class="card" style="margin-top:14px"><h2>Управление</h2><label class="mut">Человек в зале</label>
   <div style="display:flex;gap:8px"><input id="n" type="number" min="3" max="200" value="${G.N}" style="margin:0" ${lk}><button class="b alt" id="ap" style="width:auto" ${lk}>Применить</button></div>
-  <p class="mut">Разряды: ${cap.join(' / ')} человек. Выборщиков у каждого разряда: ${cap[0]}. Мест занято ${ks.length} из ${tot}, проголосовало ${vt}.</p>
+  <p class="mut">Курии: ${cap.join(' / ')} человек. Выборщиков у каждой курии: ${cap[0]}. Мест занято ${ks.length} из ${tot}, проголосовало ${vt}.</p>
   <div class="btns"><button class="b" id="go" ${G.phase==='done'?'disabled':''}>${G.phase==='seat'?'Открыть голосование':'Закрыть и подсчитать'}</button><button class="b alt" id="rs">Сбросить</button></div>
-  <div class="btns ${G.phase==='done'?'':'hide'}"><button class="b alt" id="kg">Королевское решение</button><button class="b alt" id="cs">Скачать CSV</button></div>
+  <div class="btns ${G.phase==='done'?'':'hide'}"><button class="b alt" id="kg">Как было на самом деле</button><button class="b alt" id="cs">Скачать CSV</button></div>
   <button class="b alt ${vt?'':'hide'}" id="an" style="margin-top:8px">Голосование: 1 человек — 1 голос</button>
   ${err?`<div class="err">${esc(err)}</div>`:''}</div></div></div>
   ${animHTML()}${G.phase==='done'&&G.res?`<div class="card" style="margin-top:14px">${results(G.res,G.N)}</div>`:''}${G.king?`<div class="card king" style="margin-top:14px">${KING}</div>`:''}`;
@@ -176,7 +176,7 @@ function drawHost(){
   $('#go').onclick=async()=>{try{if(G.phase==='seat')await update(R(),{'game/phase':'vote'});else await update(R(),{'game/phase':'done','game/res':tally()})}catch(e){err=e.code;draw()}};
   $('#rs').onclick=async()=>{if(confirm('Сбросить всё заседание?'))try{await update(R(),{seats:null,seatOf:null,votes:null,voted:null,players:null,'game/phase':'seat','game/res':null,'game/king':false});sel=null;if(anim)clearInterval(anim.t);anim=null}catch(e){err=e.code;draw()}};
   $('#kg').onclick=()=>update(R(),{'game/king':!G.king});
-  $('#cs').onclick=()=>{let t='\ufeffместо,разряд,имя,почта,вход,вариант\n';
+  $('#cs').onclick=()=>{let t='\ufeffместо,курия,имя,почта,вход,вариант\n';
     Object.keys(seatOf).sort((a,b)=>seatOf[a].localeCompare(seatOf[b],'en',{numeric:true})).forEach(u=>{const k=seatOf[u],p=players[u]||{};t+=`${+k.split('-')[1]+1},${CL[+k[0]].n},"${(p.n||'').replace(/"/g,'')}",${p.e||''},${(p.p||'').replace('.com','')},${votes[u]?LET[votes[u]]:'не голосовал'}\n`});
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='palata1862.csv';a.click()};
   document.querySelectorAll('.seat').forEach(b=>{b.tabIndex=-1;b.onclick=()=>{const k=b.dataset.k;if(seats[k]&&!anim&&confirm('Освободить это место?'))freeSeat(k)}});
@@ -194,7 +194,7 @@ function animInner(){const a=anim,n=a.L.length,s=a.i;
   ['A','B','V'].forEach(o=>{const p=s?Math.round(100*a.c[o]/s):0;h+=`<div style="margin-top:6px"><b style="color:${VC[o]}">${LET[o]}</b> ${esc(OPT[o])} — ${a.c[o]} (${p}%)<div class="bar"><i style="width:${p}%;background:${VC[o]}"></i></div></div>`});
   if(a.done){const m=Math.max(a.c.A,a.c.B,a.c.V),w=['A','B','V'].filter(o=>a.c[o]===m);
     h+=`<p class="serif win" style="font-size:1.15rem;margin:10px 0 0">Если бы голосование было без ценза, было бы принято такое решение: ${w.length>1?'голоса разделились поровну':LET[w[0]]+' — '+esc(OPT[w[0]])}.</p>`;
-    if(G.res&&G.res.win&&G.res.win!=='-'&&w.length===1)h+=`<p class="mut">Решение Палаты по разрядам: ${LET[G.res.win]}. ${G.res.win===w[0]?'Решения совпали.':'Решения разошлись: ценз изменил итог.'}</p>`}
+    if(G.res&&G.res.win&&G.res.win!=='-'&&w.length===1)h+=`<p class="mut">Решение Палаты по куриям: ${LET[G.res.win]}. ${G.res.win===w[0]?'Решения совпали.':'Решения разошлись: ценз изменил итог.'}</p>`}
   return h}
 function animHTML(){return anim?`<div class="card" style="margin-top:14px"><h2>Голосование без ценза: один человек — один голос</h2><div id="anim">${animInner()}</div><button class="b alt" id="ax" style="margin-top:10px;width:auto">Закрыть</button></div>`:''}
 function loadQR(){if(loadQR.t)return;loadQR.t=1;const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=()=>draw();document.head.appendChild(s)}
